@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Password Policy Enforcer - Live Demo</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .subtitle {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 5px 15px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 20px;
+            margin-top: 10px;
+            font-size: 0.9em;
+        }
+
+        .status-badge.connected {
+            background: rgba(40, 167, 69, 0.3);
+        }
+
+        .status-badge.disconnected {
+            background: rgba(220, 53, 69, 0.3);
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .card h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .icon {
+            font-size: 1.5em;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #555;
+        }
+
+        input[type="text"],
+        input[type="password"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus,
+        input[type="password"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .password-toggle {
+            position: relative;
+        }
+
+        .toggle-btn {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 1.2em;
+            color: #666;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin-top: 10px;
+            color: #667eea;
+        }
+
+        .result {
+            margin-top: 20px;
+            padding: 20px;
+            border-radius: 8px;
+            display: none;
+        }
+
+        .result.valid {
+            background: #d4edda;
+            border: 2px solid #28a745;
+            display: block;
+        }
+
+        .result.invalid {
+            background: #f8d7da;
+            border: 2px solid #dc3545;
+            display: block;
+        }
+
+        .result-header {
+            font-size: 1.3em;
+            font-weight: bold;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .result.valid .result-header {
+            color: #28a745;
+        }
+
+        .result.invalid .result-header {
+            color: #dc3545;
+        }
+
+        .metrics {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .metric {
+            background: white;
+            padding: 12px;
+            border-radius: 6px;
+            text-align: center;
+        }
+
+        .metric-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .metric-label {
+            font-size: 0.9em;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .error-list {
+            list-style: none;
+            margin-top: 15px;
+        }
+
+        .error-list li {
+            padding: 10px;
+            background: white;
+            margin-bottom: 8px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .policy-list {
+            list-style: none;
+        }
+
+        .policy-list li {
+            padding: 12px;
+            margin-bottom: 8px;
+            background: #f8f9fa;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .check {
+            color: #28a745;
+            font-weight: bold;
+        }
+
+        .strength-bar {
+            width: 100%;
+            height: 30px;
+            background: #e0e0e0;
+            border-radius: 15px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+
+        .strength-fill {
+            height: 100%;
+            transition: width 0.5s ease, background-color 0.5s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            width: 0%;
+        }
+
+        .strength-weak {
+            background: #dc3545;
+        }
+
+        .strength-fair {
+            background: #ffc107;
+        }
+
+        .strength-good {
+            background: #17a2b8;
+        }
+
+        .strength-strong {
+            background: #28a745;
+        }
+
+        .stats {
+            grid-column: 1 / -1;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .stat-box {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 2.5em;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🔐 Password Policy Enforcer</h1>
+            <p class="subtitle">Enterprise-Grade Password Validation System</p>
+            <div id="status-badge" class="status-badge disconnected">🔴 Connecting to API...</div>
+        </header>
+
+        <div class="main-content">
+            <div class="card">
+                <h2><span class="icon">🔑</span> Test Password</h2>
+                
+                <div class="input-group">
+                    <label for="password">Password</label>
+                    <div class="password-toggle">
+                        <input type="password" id="password" placeholder="Enter password to test">
+                        <button class="toggle-btn" onclick="togglePassword()">👁️</button>
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label for="username">Username (Optional)</label>
+                    <input type="text" id="username" placeholder="Enter username">
+                </div>
+
+                <button class="btn" id="validate-btn" onclick="validatePassword()">Validate Password</button>
+                <div class="loading" id="loading">⏳ Validating...</div>
+
+                <div id="result" class="result">
+                    <div class="result-header">
+                        <span id="result-icon"></span>
+                        <span id="result-text"></span>
+                    </div>
+                    
+                    <div class="strength-bar">
+                        <div id="strength-fill" class="strength-fill"></div>
+                    </div>
+
+                    <div class="metrics">
+                        <div class="metric">
+                            <div class="metric-value" id="score">0</div>
+                            <div class="metric-label">Strength Score</div>
+                        </div>
+                        <div class="metric">
+                            <div class="metric-value" id="entropy">0</div>
+                            <div class="metric-label">Entropy (bits)</div>
+                        </div>
+                        <div class="metric">
+                            <div class="metric-value" id="length">0</div>
+                            <div class="metric-label">Length</div>
+                        </div>
+                        <div class="metric">
+                            <div class="metric-value" id="checks">0</div>
+                            <div class="metric-label">Checks Passed</div>
+                        </div>
+                    </div>
+
+                    <ul id="error-list" class="error-list"></ul>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2><span class="icon">📋</span> Password Policy</h2>
+                <ul class="policy-list" id="policy-list">
+                    <li><span class="check">✓</span> Loading policy...</li>
+                </ul>
+            </div>
+
+            <div class="card stats">
+                <h2><span class="icon">📊</span> Validation Statistics</h2>
+                <div class="stats-grid">
+                    <div class="stat-box">
+                        <div class="stat-number" id="total-tests">0</div>
+                        <div class="stat-label">Total Tests</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-number" id="valid-count">0</div>
+                        <div class="stat-label">Valid</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-number" id="invalid-count">0</div>
+                        <div class="stat-label">Invalid</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-number" id="avg-score">0</div>
+                        <div class="stat-label">Avg Score</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE_URL = 'http://localhost:5000/api';
+
+        // Check API health on load
+        async function checkAPIHealth() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/health`);
+                if (response.ok) {
+                    document.getElementById('status-badge').className = 'status-badge connected';
+                    document.getElementById('status-badge').textContent = '🟢 Connected to API';
+                    loadPolicy();
+                    loadStatistics();
+                } else {
+                    throw new Error('API not responding');
+                }
+            } catch (error) {
+                document.getElementById('status-badge').className = 'status-badge disconnected';
+                document.getElementById('status-badge').textContent = '🔴 API Disconnected';
+                console.error('API health check failed:', error);
+            }
+        }
+
+        async function loadPolicy() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/policy`);
+                const policy = await response.json();
+                
+                const policyList = document.getElementById('policy-list');
+                policyList.innerHTML = `
+                    <li><span class="check">✓</span> Minimum ${policy.minLength} characters</li>
+                    <li><span class="check">✓</span> At least one uppercase letter</li>
+                    <li><span class="check">✓</span> At least one lowercase letter</li>
+                    <li><span class="check">✓</span> At least one digit</li>
+                    <li><span class="check">✓</span> At least one special character</li>
+                    <li><span class="check">✓</span> No common passwords</li>
+                    <li><span class="check">✓</span> No sequential characters</li>
+                    <li><span class="check">✓</span> No repeated characters</li>
+                    <li><span class="check">✓</span> Cannot contain username</li>
+                `;
+            } catch (error) {
+                console.error('Failed to load policy:', error);
+            }
+        }
+
+        async function loadStatistics() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/statistics`);
+                const stats = await response.json();
+                
+                document.getElementById('total-tests').textContent = stats.total;
+                document.getElementById('valid-count').textContent = stats.valid;
+                document.getElementById('invalid-count').textContent = stats.invalid;
+                document.getElementById('avg-score').textContent = stats.avgScore;
+            } catch (error) {
+                console.error('Failed to load statistics:', error);
+            }
+        }
+
+        function togglePassword() {
+            const input = document.getElementById('password');
+            input.type = input.type === 'password' ? 'text' : 'password';
+        }
+
+        async function validatePassword() {
+            const password = document.getElementById('password').value;
+            const username = document.getElementById('username').value;
+
+            if (!password) {
+                alert('Please enter a password to validate');
+                return;
+            }
+
+            // Show loading
+            document.getElementById('validate-btn').disabled = true;
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('result').style.display = 'none';
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/validate`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        password: password,
+                        username: username
+                    })
+                });
+
+                const result = await response.json();
+                
+                if (result.error) {
+                    alert('Error: ' + result.error);
+                    return;
+                }
+
+                displayResult(result);
+                await loadStatistics(); // Refresh statistics
+
+            } catch (error) {
+                console.error('Validation error:', error);
+                alert('Failed to validate password. Make sure the API server is running.');
+            } finally {
+                document.getElementById('validate-btn').disabled = false;
+                document.getElementById('loading').style.display = 'none';
+            }
+        }
+
+        function displayResult(result) {
+            const resultDiv = document.getElementById('result');
+            const resultIcon = document.getElementById('result-icon');
+            const resultText = document.getElementById('result-text');
+            const errorList = document.getElementById('error-list');
+            const strengthFill = document.getElementById('strength-fill');
+
+            resultDiv.className = 'result ' + (result.isValid ? 'valid' : 'invalid');
+            resultIcon.textContent = result.isValid ? '✅' : '❌';
+            resultText.textContent = result.isValid ? 'PASSWORD ACCEPTED' : 'PASSWORD REJECTED';
+
+            document.getElementById('score').textContent = result.metrics.strengthScore;
+            document.getElementById('entropy').textContent = result.metrics.entropy;
+            document.getElementById('length').textContent = result.metrics.length;
+            document.getElementById('checks').textContent = result.metrics.passedChecks.length;
+
+            const percentage = result.metrics.strengthScore;
+            strengthFill.style.width = percentage + '%';
+            strengthFill.textContent = percentage + '/100';
+
+            if (percentage < 40) {
+                strengthFill.className = 'strength-fill strength-weak';
+            } else if (percentage < 70) {
+                strengthFill.className = 'strength-fill strength-fair';
+            } else if (percentage < 90) {
+                strengthFill.className = 'strength-fill strength-good';
+            } else {
+                strengthFill.className = 'strength-fill strength-strong';
+            }
+
+            errorList.innerHTML = '';
+            if (result.errors && result.errors.length > 0) {
+                result.errors.forEach(error => {
+                    const li = document.createElement('li');
+                    li.innerHTML = `<span style="color: #dc3545;">✗</span> ${error}`;
+                    errorList.appendChild(li);
+                });
+            }
+
+            resultDiv.style.display = 'block';
+        }
+
+        // Event listeners
+        document.getElementById('password').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                validatePassword();
+            }
+        });
+
+        // Initialize on page load
+        window.addEventListener('load', () => {
+            checkAPIHealth();
+            // Refresh statistics every 5 seconds
+            setInterval(loadStatistics, 5000);
+        });
+    </script>
+</body>
+</html>
