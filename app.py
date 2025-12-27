@@ -1,7 +1,7 @@
 """
 Flask Web Application for Password Policy Enforcer
 Connects the HTML frontend with Python backend
-Author: [Your Name]
+Author: Musa Musitongo
 Date: December 2025
 """
 
